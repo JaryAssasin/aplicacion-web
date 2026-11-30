@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Movimientos de usuarios</h2>
+    <p class="nota">Todo lo que hace cada usuario queda registrado aquí: ventas, cancelaciones, accesos y cambios.</p>
+
+    <form method="get" action="{{ url_for('admin.movimientos') }}" class="filtros">
+        <div class="fechas">
+            <div>
+                <label for="usuario">Usuario:</label>
+                <select id="usuario" name="usuario">
+                    <option value="">Todos</option>
+                    {% for n in usernames %}
+                    <option value="{{ n }}" {{ 'selected' if n == filtros.usuario }}>{{ n }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="accion">Acción:</label>
+                <select id="accion" name="accion">
+                    <option value="">Todas</option>
+                    {% for clave, texto in ACCIONES.items() %}
+                    <option value="{{ clave }}" {{ 'selected' if clave == filtros.accion }}>{{ texto }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="desde">Desde:</label>
+                <input type="date" id="desde" name="desde" value="{{ filtros.desde }}">
+            </div>
+            <div>
+                <label for="hasta">Hasta:</label>
+                <input type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}">
+            </div>
+        </div>
+        <div class="botones-corte">
+            <button type="submit" class="boton">Filtrar</button>
+            <a class="boton secundario" href="{{ url_for('admin.movimientos') }}">Limpiar</a>
+        </div>
+    </form>
+
+    {% if resumen %}
+    <div class="resumen-corte">
+        <div class="dato">
+            <span class="dato-titulo">{{ filtros.usuario }} · vendió</span>
+            <span class="dato-valor">{{ resumen.ventas[0] }} · ${{ '{:,.2f}'.format(resumen.ventas[1]) }}</span>
+        </div>
+        <div class="dato cancelado">
+            <span class="dato-titulo">{{ filtros.usuario }} · canceló</span>
+            <span class="dato-valor">{{ resumen.cancelaciones[0] }} · ${{ '{:,.2f}'.format(resumen.cancelaciones[1]) }}</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Usuario</th>
+                    <th>Acción</th>
+                    <th>Detalle</th>
+                    <th class="der">Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in paginado.items %}
+                <tr>
+                    <td>{{ m.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                    <td>{{ m.username }}{% if m.usuario_id is none and m.accion not in ('login_fallido',) %} <em class="tenue">(eliminado)</em>{% endif %}</td>
+                    <td><span class="insignia accion-{{ m.accion }}">{{ m.accion_texto }}</span></td>
+                    <td>{{ m.detalle }}</td>
+                    <td class="der">{{ '$' ~ m.monto if m.monto is not none else '' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="vacio">No hay movimientos con esos filtros</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if paginado.pages > 1 %}
+    <div class="paginacion">
+        {% if paginado.has_prev %}
+        <a class="boton secundario" href="{{ url_for('admin.movimientos', pagina=paginado.prev_num, **filtros) }}">← Anterior</a>
+        {% endif %}
+        <span>Página {{ paginado.page }} de {{ paginado.pages }} · {{ paginado.total }} movimientos</span>
+        {% if paginado.has_next %}
+        <a class="boton secundario" href="{{ url_for('admin.movimientos', pagina=paginado.next_num, **filtros) }}">Siguiente →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

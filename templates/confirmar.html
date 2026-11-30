@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta confirmacion">
+    <h2>{{ titulo }}</h2>
+    <p>{{ mensaje }}</p>
+
+    {% if detalles %}
+    <dl class="detalles">
+        {% for etiqueta, valor in detalles %}
+        <dt>{{ etiqueta }}</dt>
+        <dd>{{ valor }}</dd>
+        {% endfor %}
+    </dl>
+    {% endif %}
+    {% if nota %}<p class="nota">{{ nota }}</p>{% endif %}
+
+    <form method="post" action="{{ accion }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if campo_motivo %}
+        <label for="motivo">Motivo (opcional):</label>
+        <input type="text" id="motivo" name="motivo" maxlength="120" placeholder="Ej. El pasajero ya no viaja">
+        {% endif %}
+        <div class="botones-fila">
+            <button type="submit" class="boton {{ 'peligro' if peligro }}">{{ boton }}</button>
+            <a class="boton secundario" href="{{ volver }}">No, regresar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

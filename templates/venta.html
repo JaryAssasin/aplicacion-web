@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Reservar Asiento</h2>
+
+    <!-- PASO 1: elegir la ruta -->
+    <div class="paso-titulo"><span class="paso-num">1</span> Elige la ruta · Salida desde Teposcolula</div>
+    <p class="nota">Salida: {{ origen }}</p>
+
+    <div class="rutas-op">
+        {% for id, r in rutas.items() %}
+        <a class="ruta-op {{ 'activa' if id == ruta }}" href="{{ url_for('venta', ruta=id, fecha=fecha_valor) }}">
+            <span class="ruta-op-destino">{{ r.nombre }}</span>
+            <span class="ruta-op-info">{{ r.paradas|length + 1 }} paradas · {{ libres[id] }} libres</span>
+            <span class="ruta-op-precio">${{ '%.2f'|format(r.precio) }}</span>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if ruta %}
+    <!-- PASO 2: dónde baja + fecha -->
+    <div class="paso-titulo"><span class="paso-num">2</span> ¿Dónde bajas? · Teposcolula → {{ rutas[ruta].nombre }}
+    </div>
+    <form method="get" action="{{ url_for('venta') }}">
+        <input type="hidden" name="ruta" value="{{ ruta }}">
+
+        <div class="paradas-lista">
+            {% for nombre, p in paradas %}
+            <label class="parada-op">
+                <input type="radio" name="destino" value="{{ nombre }}" {{ 'checked' if nombre==destino_sel }} required>
+                <span class="parada-nombre">{{ nombre }}{% if loop.last %} <em>(destino final)</em>{% endif %}</span>
+                <span class="parada-precio">${{ '%.2f'|format(p) }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <label for="fecha">Fecha del Viaje:</label>
+        <input type="date" id="fecha" name="fecha" value="{{ fecha_valor }}" min="{{ hoy }}" required>
+        <button type="submit" class="boton ancho">Ver Asientos</button>
+    </form>
+    {% endif %}
+
+    {% if ruta and destino and fecha %}
+    <!-- PASO 3: asientos de esa fecha y ruta -->
+    <div class="paso-titulo"><span class="paso-num">3</span> Elige tu asiento</div>
+    <p class="resumen">
+        Teposcolula → <strong>{{ destino }}</strong> · {{ fecha.strftime('%d/%m/%Y') }} · <strong>${{
+            '%.2f'|format(precio) }}</strong>
+    </p>
+    <div class="leyenda">
+        <span><i class="muestra libre"></i> Disponible</span>
+        <span><i class="muestra ocupado"></i> Ocupado</span>
+    </div>
+
+    <div class="autobus">
+        {% for a in asientos %}
+        {% if a.ocupado %}
+        <span class="asiento ocupado" title="Ocupado">{{ a.numero }}</span>
+        {% else %}
+        <a class="asiento libre {{ 'elegido' if a.numero == seleccionado }}"
+            href="{{ url_for('venta', ruta=ruta, destino=destino, fecha=fecha.isoformat(), asiento=a.numero) }}#confirmar"
+            title="Disponible">{{ a.numero }}</a>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if ruta and destino and fecha and seleccionado %}
+    <!-- PASO 4: nombre y confirmar -->
+    <div id="confirmar" class="confirmar">
+        <div class="paso-titulo"><span class="paso-num">4</span> Confirmar Reserva</div>
+        <p>
+            Fecha: <strong>{{ fecha.strftime('%d/%m/%Y') }}</strong> &nbsp;|&nbsp;
+            Asiento: <strong>#{{ seleccionado }}</strong> &nbsp;|&nbsp;
+            Bajada: <strong>{{ destino }}</strong> &nbsp;|&nbsp;
+            Pasaje: <strong>${{ '%.2f'|format(precio) }}</strong>
+        </p>
+        <form method="post" action="{{ url_for('confirmar_reserva') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}">
+            <input type="hidden" name="ruta" value="{{ ruta }}">
+            <input type="hidden" name="destino" value="{{ destino }}">
+            <input type="hidden" name="asiento" value="{{ seleccionado }}">
+
+            <label for="pasajero">Nombre del Pasajero:</label>
+            <input type="text" id="pasajero" name="pasajero" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+"
+                title="Solo se permiten letras y espacios" placeholder="Ej. Juan Carlos Cano" required autofocus>
+            <button type="submit" class="boton ancho">Confirmar Reserva</button>
+            <a class="cancelar"
+                href="{{ url_for('venta', ruta=ruta, destino=destino, fecha=fecha.isoformat()) }}">Cancelar</a>
+        </form>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

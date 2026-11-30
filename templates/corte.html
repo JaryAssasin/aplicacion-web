@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Corte de Caja</h2>
+    <p class="nota">Salida: {{ origen }} · Se cuentan los boletos por el día en que se vendieron</p>
+
+    <!-- Filtros -->
+    <form method="get" action="{{ url_for('corte') }}" class="filtros">
+        <div class="modo">
+            <label class="modo-op"><input type="radio" name="modo" value="dia" {{ 'checked' if modo=='dia' }}> Un
+                día</label>
+            <label class="modo-op"><input type="radio" name="modo" value="periodo" {{ 'checked' if modo=='periodo' }}>
+                Periodo de días</label>
+        </div>
+
+        <div class="fechas">
+            <div>
+                <label for="desde" id="lbl-desde">{{ 'Fecha' if modo == 'dia' else 'Desde' }}:</label>
+                <input type="date" id="desde" name="desde" value="{{ desde }}" required>
+            </div>
+            <div id="caja-hasta" {{ 'hidden' if modo=='dia' }}>
+                <label for="hasta">Hasta:</label>
+                <input type="date" id="hasta" name="hasta" value="{{ hasta }}">
+            </div>
+        </div>
+
+        <div class="botones-corte">
+            <button type="submit" class="boton">Ver Corte</button>
+            <a class="boton secundario" href="{{ url_for('corte_pdf', modo=modo, desde=desde, hasta=hasta) }}">Descargar
+                PDF</a>
+        </div>
+    </form>
+
+    <!-- Resumen -->
+    <div class="resumen-corte">
+        <div class="dato">
+            <span class="dato-titulo">Boletos vendidos</span>
+            <span class="dato-valor">{{ corte.boletos }}</span>
+        </div>
+        <div class="dato">
+            <span class="dato-titulo">Ganancia total</span>
+            <span class="dato-valor">${{ '{:,.2f}'.format(corte.total) }}</span>
+        </div>
+        <div class="dato cancelado">
+            <span class="dato-titulo">Boletos cancelados</span>
+            <span class="dato-valor">{{ corte.cancelados }} · ${{ '{:,.2f}'.format(corte.monto_cancelado) }}</span>
+        </div>
+    </div>
+
+    <h3>Ventas por ruta</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Ruta</th>
+                <th class="der">Boletos</th>
+                <th class="der">Ganancia</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for nombre, cant, subtotal in corte.por_ruta %}
+            <tr>
+                <td>Teposcolula → {{ nombre }}</td>
+                <td class="der">{{ cant }}</td>
+                <td class="der">${{ '{:,.2f}'.format(subtotal) }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="total">
+                <td>Total</td>
+                <td class="der">{{ corte.boletos }}</td>
+                <td class="der">${{ '{:,.2f}'.format(corte.total) }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>Ventas por usuario</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th class="der">Boletos</th>
+                <th class="der">Ganancia</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for usuario, cant, subtotal in corte.por_usuario %}
+            <tr>
+                <td>{{ usuario }}</td>
+                <td class="der">{{ cant }}</td>
+                <td class="der">${{ '{:,.2f}'.format(subtotal) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="vacio">Sin ventas en el periodo</td></tr>
+            {% endfor %}
+            <tr class="total">
+                <td>Total</td>
+                <td class="der">{{ corte.boletos }}</td>
+                <td class="der">${{ '{:,.2f}'.format(corte.total) }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {% if corte.por_dia|length > 1 %}
+    <h3>Ventas por día</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Día</th>
+                <th class="der">Boletos</th>
+                <th class="der">Ganancia</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dia, cant, subtotal in corte.por_dia %}
+            <tr>
+                <td>{{ dia.strftime('%d/%m/%Y') }}</td>
+                <td class="der">{{ cant }}</td>
+                <td class="der">${{ '{:,.2f}'.format(subtotal) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+
+<script>
+    // Mostrar/ocultar "Hasta" según sea un día o un periodo
+    (function () {
+        var radios = document.querySelectorAll('input[name="modo"]');
+        var caja = document.getElementById('caja-hasta');
+        var etiqueta = document.getElementById('lbl-desde');
+        var desde = document.getElementById('desde');
+        var hasta = document.getElementById('hasta');
+        function actualizar() {
+            var periodo = document.querySelector('input[name="modo"]:checked').value === 'periodo';
+            caja.hidden = !periodo;
+            etiqueta.textContent = periodo ? 'Desde:' : 'Fecha:';
+            if (periodo && !hasta.value) { hasta.value = desde.value; }
+        }
+        radios.forEach(function (r) { r.addEventListener('change', actualizar); });
+        desde.addEventListener('change', function () {
+            if (!hasta.value || hasta.value < desde.value) { hasta.value = desde.value; }
+        });
+    })();
+</script>
+{% endblock %}

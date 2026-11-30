@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block contenido %}
+{% set es_yo = u and u.id == usuario_actual.id %}
+<section class="tarjeta">
+    <h2>{{ 'Editar usuario' if u else 'Nuevo usuario' }}</h2>
+
+    <form method="post"
+        action="{{ url_for('admin.usuario_editar', uid=u.id) if u else url_for('admin.usuario_nuevo') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="username">Usuario (para iniciar sesión):</label>
+        <input type="text" id="username" name="username" value="{{ datos.username }}" minlength="4" maxlength="20"
+            pattern="[a-z][a-z0-9._]{3,19}" autocapitalize="none" spellcheck="false"
+            title="De 4 a 20 caracteres, empieza con letra; solo minúsculas, números, punto o guion bajo" required>
+        <p class="nota">4 a 20 caracteres: letras minúsculas, números, punto o guion bajo; debe empezar con letra.</p>
+
+        <label for="nombre">Nombre completo:</label>
+        <input type="text" id="nombre" name="nombre" value="{{ datos.nombre }}" minlength="3" maxlength="100"
+            pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+([ \-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Solo letras y espacios" required>
+
+        <label for="rol">Rol:</label>
+        <select id="rol" name="rol" {{ 'disabled' if es_yo }}>
+            {% for clave, texto in ROLES.items() %}
+            <option value="{{ clave }}" {{ 'selected' if datos.rol == clave }}>{{ texto }}</option>
+            {% endfor %}
+        </select>
+        {% if es_yo %}<p class="nota">No puedes cambiar tu propio rol ni desactivar tu cuenta.</p>{% endif %}
+
+        {% if u %}
+        <label class="casilla"><input type="checkbox" name="activo" {{ 'checked' if datos.activo }} {{ 'disabled' if es_yo }}>
+            Cuenta activa (si la desactivas no podrá iniciar sesión)</label>
+        {% else %}
+        <p class="nota">La cuenta se crea activa. El usuario tendrá que cambiar su contraseña en su primer acceso.</p>
+        <label for="password">Contraseña inicial:</label>
+        <input type="password" id="password" name="password" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <label for="confirmar">Confirmar contraseña:</label>
+        <input type="password" id="confirmar" name="confirmar" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <p class="nota">Mínimo 8 caracteres, con al menos una letra y un número, y sin el nombre de usuario.</p>
+        {% endif %}
+
+        <div class="botones-fila">
+            <button type="submit" class="boton">{{ 'Guardar cambios' if u else 'Crear usuario' }}</button>
+            <a class="boton secundario" href="{{ url_for('admin.usuarios') }}">Volver</a>
+        </div>
+    </form>
+</section>
+
+{% if u %}
+<section class="tarjeta separada">
+    <h3>Actividad de {{ u.username }}</h3>
+    <div class="resumen-corte">
+        <div class="dato"><span class="dato-titulo">Boletos vendidos</span><span class="dato-valor">{{ stats.ventas }}</span></div>
+        <div class="dato"><span class="dato-titulo">Total vendido</span><span class="dato-valor">${{ '{:,.2f}'.format(stats.monto_ventas) }}</span></div>
+        <div class="dato cancelado"><span class="dato-titulo">Boletos cancelados</span><span class="dato-valor">{{ stats.cancelaciones }}</span></div>
+    </div>
+    <a class="boton secundario" href="{{ url_for('admin.movimientos', usuario=u.username) }}">Ver todos sus movimientos</a>
+</section>
+
+<section class="tarjeta separada" id="password">
+    <h3>{{ 'Cambiar mi contraseña' if es_yo else 'Restablecer contraseña de ' ~ u.username }}</h3>
+    {% if not es_yo %}<p class="nota">Se le cerrarán sus sesiones abiertas y tendrá que cambiarla en su próximo acceso.</p>{% endif %}
+    <form method="post" action="{{ url_for('admin.usuario_password', uid=u.id) }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="nueva">Nueva contraseña:</label>
+        <input type="password" id="nueva" name="nueva" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <label for="confirmar2">Confirmar contraseña:</label>
+        <input type="password" id="confirmar2" name="confirmar" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <button type="submit" class="boton ancho">Guardar contraseña</button>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+SISTEMA DE VENTA DE BOLETOS - con login, roles y bitacora
+
+Ejecutar:
+    pip install -r requirements.txt
+    python app.py
+
+Primer acceso (se crea solo si no hay usuarios):
+    usuario:     admin
+    contrasena:  Admin2026!      <- el sistema te obliga a cambiarla al entrar
+
+Al abrir por primera vez, la base de datos anterior se actualiza sola y se guarda un
+respaldo en database/boletos.db.respaldo-antes-de-login (tus boletos se conservan).
+
+Opcional: SECRET_KEY (clave de sesiones; si no la pones se crea en instance/secret.key)
+          FLASK_DEBUG=1 (solo para desarrollo)

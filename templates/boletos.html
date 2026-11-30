@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Boletos</h2>
+
+    <div class="filtros-rapidos">
+        <a class="chip {{ 'activo' if not estado }}" href="{{ url_for('boletos') }}">Todos</a>
+        <a class="chip {{ 'activo' if estado == 'vendido' }}" href="{{ url_for('boletos', estado='vendido') }}">Vendidos</a>
+        <a class="chip {{ 'activo' if estado == 'cancelado' }}" href="{{ url_for('boletos', estado='cancelado') }}">Cancelados</a>
+    </div>
+
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha Viaje</th>
+                    <th>Ruta</th>
+                    <th>Asiento</th>
+                    <th>Pasajero</th>
+                    <th>Bajada</th>
+                    <th>Precio</th>
+                    <th>Vendido por</th>
+                    <th>Fecha Registro</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in boletos %}
+                <tr class="{{ 'fila-cancelada' if b.cancelado }}">
+                    <td>{{ b.id }}</td>
+                    <td>{{ b.fecha_viaje.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ rutas[b.ruta].nombre if b.ruta in rutas else b.ruta }}</td>
+                    <td>#{{ b.asiento }}</td>
+                    <td>{{ b.pasajero }}</td>
+                    <td>{{ b.destino }}</td>
+                    <td>${{ b.precio }}</td>
+                    <td>{{ b.vendedor or '—' }}</td>
+                    <td>{{ b.fecha_registro.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>
+                        {% if b.cancelado %}
+                        <span class="insignia estado-cancelado"
+                            title="Cancelado por {{ b.cancelado_por or '—' }}{% if b.fecha_cancelacion %} el {{ b.fecha_cancelacion.strftime('%d/%m/%Y %H:%M') }}{% endif %}{% if b.motivo_cancelacion %} · {{ b.motivo_cancelacion }}{% endif %}">Cancelado</span>
+                        {% else %}
+                        <span class="insignia estado-vendido">Vendido</span>
+                        {% endif %}
+                    </td>
+                    <td class="acciones-fila">
+                        {% if not b.cancelado %}
+                            {% if usuario_actual.es_admin or b.fecha_viaje >= hoy %}
+                            <a class="mini peligro" href="{{ url_for('cancelar', bid=b.id) }}">Cancelar</a>
+                            {% endif %}
+                            {% if usuario_actual.es_admin %}
+                            <a class="mini" href="{{ url_for('admin.boleto_editar', bid=b.id) }}">Editar</a>
+                            {% endif %}
+                        {% endif %}
+                        {% if usuario_actual.es_admin %}
+                        <a class="mini peligro" href="{{ url_for('admin.boleto_eliminar', bid=b.id) }}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="11" class="vacio">No hay boletos para mostrar</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

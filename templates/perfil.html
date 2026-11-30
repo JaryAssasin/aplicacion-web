@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Mi Perfil</h2>
+
+    <div class="perfil-cab">
+        <div class="avatar">{{ u.nombre[:1]|upper }}</div>
+        <div>
+            <div class="perfil-nombre">{{ u.nombre }}</div>
+            <span class="insignia rol-{{ u.rol }}">{{ u.rol_texto }}</span>
+        </div>
+    </div>
+
+    <dl class="detalles">
+        <dt>Nombre</dt>
+        <dd>{{ u.nombre }}</dd>
+        <dt>Usuario</dt>
+        <dd>{{ u.username }}</dd>
+        <dt>Rol</dt>
+        <dd>{{ u.rol_texto }}</dd>
+        <dt>Estado</dt>
+        <dd>{{ 'Activo' if u.activo else 'Desactivado' }}</dd>
+        <dt>Cuenta creada</dt>
+        <dd>{{ u.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</dd>
+        <dt>Último acceso</dt>
+        <dd>{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else 'Primer acceso' }}</dd>
+    </dl>
+
+    <div class="resumen-corte">
+        <div class="dato">
+            <span class="dato-titulo">Boletos vendidos</span>
+            <span class="dato-valor">{{ stats.ventas }}</span>
+        </div>
+        <div class="dato">
+            <span class="dato-titulo">Total vendido</span>
+            <span class="dato-valor">${{ '{:,.2f}'.format(stats.monto_ventas) }}</span>
+        </div>
+        <div class="dato cancelado">
+            <span class="dato-titulo">Boletos cancelados</span>
+            <span class="dato-valor">{{ stats.cancelaciones }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="tarjeta separada">
+    <h3>Cambiar mi nombre</h3>
+    <form method="post" action="{{ url_for('auth.editar_nombre') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="nombre">Nombre completo:</label>
+        <input type="text" id="nombre" name="nombre" value="{{ u.nombre }}" minlength="3" maxlength="100"
+            pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+([ \-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Solo letras y espacios" required>
+        <button type="submit" class="boton ancho">Guardar nombre</button>
+    </form>
+</section>
+
+<section class="tarjeta separada" id="password">
+    <h3>Cambiar mi contraseña</h3>
+    {% if u.debe_cambiar_password %}
+    <p class="aviso">Por seguridad debes cambiar tu contraseña antes de usar el sistema.</p>
+    {% endif %}
+    <p class="nota">Mínimo 8 caracteres, con al menos una letra y un número, y sin tu nombre de usuario.</p>
+    <form method="post" action="{{ url_for('auth.cambiar_password') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="actual">Contraseña actual:</label>
+        <input type="password" id="actual" name="actual" maxlength="128" autocomplete="current-password" required>
+        <label for="nueva">Nueva contraseña:</label>
+        <input type="password" id="nueva" name="nueva" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <label for="confirmar">Confirmar nueva contraseña:</label>
+        <input type="password" id="confirmar" name="confirmar" minlength="8" maxlength="64" autocomplete="new-password" required>
+        <button type="submit" class="boton ancho">Cambiar contraseña</button>
+    </form>
+</section>
+
+<section class="tarjeta separada">
+    <h3>Mi actividad reciente</h3>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Fecha</th><th>Acción</th><th>Detalle</th></tr>
+            </thead>
+            <tbody>
+                {% for m in recientes %}
+                <tr>
+                    <td>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td><span class="insignia accion-{{ m.accion }}">{{ m.accion_texto }}</span></td>
+                    <td>{{ m.detalle }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="vacio">Todavía no tienes movimientos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

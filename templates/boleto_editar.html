@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Editar boleto #{{ b.id }}</h2>
+    <p class="nota">Ruta: {{ origen }} → {{ ruta_nombre }} (la ruta no se puede cambiar; si es otra ruta, cancela y vende uno nuevo).
+        Vendido por {{ b.vendedor or '—' }} el {{ b.fecha_registro.strftime('%d/%m/%Y %H:%M') }}.</p>
+
+    <form method="post" action="{{ url_for('admin.boleto_editar', bid=b.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="pasajero">Nombre del pasajero:</label>
+        <input type="text" id="pasajero" name="pasajero" value="{{ datos.pasajero }}" maxlength="100"
+            pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+([ \-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Solo se permiten letras y espacios" required>
+
+        <label for="fecha">Fecha del viaje:</label>
+        <input type="date" id="fecha" name="fecha" value="{{ datos.fecha }}" required>
+
+        <label for="asiento">Asiento (1 a {{ total_asientos }}):</label>
+        <input type="number" id="asiento" name="asiento" value="{{ datos.asiento }}" min="1" max="{{ total_asientos }}" step="1" required>
+
+        <label for="destino">Bajada (el precio se recalcula solo):</label>
+        <select id="destino" name="destino">
+            {% for nombre, precio in paradas %}
+            <option value="{{ nombre }}" {{ 'selected' if nombre == datos.destino }}>{{ nombre }} · ${{ precio }}</option>
+            {% endfor %}
+        </select>
+
+        <div class="botones-fila">
+            <button type="submit" class="boton">Guardar cambios</button>
+            <a class="boton secundario" href="{{ url_for('boletos') }}">Volver</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

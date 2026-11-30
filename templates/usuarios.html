@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta">
+    <h2>Usuarios</h2>
+    <div class="acciones izquierda">
+        <a class="boton" href="{{ url_for('admin.usuario_nuevo') }}">+ Nuevo usuario</a>
+    </div>
+
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Nombre</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th class="der">Ventas</th>
+                    <th class="der">Cancelaciones</th>
+                    <th>Último acceso</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                {% set st = stats.get(u.id, {'ventas': 0, 'cancelaciones': 0}) %}
+                <tr class="{{ 'fila-cancelada' if not u.activo }}">
+                    <td>{{ u.username }}{% if u.id == usuario_actual.id %} <em>(tú)</em>{% endif %}</td>
+                    <td>{{ u.nombre }}</td>
+                    <td><span class="insignia rol-{{ u.rol }}">{{ u.rol_texto }}</span></td>
+                    <td>{{ 'Activo' if u.activo else 'Desactivado' }}</td>
+                    <td class="der">{{ st.ventas }}</td>
+                    <td class="der">{{ st.cancelaciones }}</td>
+                    <td>{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else '—' }}</td>
+                    <td class="acciones-fila">
+                        <a class="mini" href="{{ url_for('admin.movimientos', usuario=u.username) }}">Movimientos</a>
+                        <a class="mini" href="{{ url_for('admin.usuario_editar', uid=u.id) }}">Editar</a>
+                        {% if u.id != usuario_actual.id %}
+                        <a class="mini peligro" href="{{ url_for('admin.usuario_eliminar', uid=u.id) }}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<section class="tarjeta centrado">
+    <h2>{{ codigo }} · {{ titulo }}</h2>
+    <p>{{ mensaje }}</p>
+    <div class="acciones">
+        <a class="boton" href="{{ url_for('index') }}">Ir al inicio</a>
+    </div>
+</section>
+{% endblock %}

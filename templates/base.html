@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Venta de Boletos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <header>
+        <h1>Venta de Boletos de Autobús</h1>
+        {% if usuario_actual %}
+        <nav>
+            <a href="{{ url_for('index') }}">Inicio</a>
+            <a href="{{ url_for('venta') }}">Vender Boleto</a>
+            <a href="{{ url_for('boletos') }}">Boletos</a>
+            {% if usuario_actual.es_admin %}
+            <a href="{{ url_for('corte') }}">Corte de Caja</a>
+            <a href="{{ url_for('admin.usuarios') }}">Usuarios</a>
+            <a href="{{ url_for('admin.movimientos') }}">Movimientos</a>
+            {% endif %}
+            <a href="{{ url_for('auth.perfil') }}">Mi Perfil</a>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="form-salir">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="enlace-salir">Salir ({{ usuario_actual.username }})</button>
+            </form>
+        </nav>
+        {% endif %}
+    </header>
+
+    <main>
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensaje in mensajes %}
+        <div class="alerta {{ categoria }}">{{ mensaje }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        {% block contenido %}{% endblock %}
+    </main>
+
+    <footer>Sistema Local - Venta de Boletos - 2026 - Jared López Pascual</footer>
+</body>
+
+</html>
